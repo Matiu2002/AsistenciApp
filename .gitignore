@@ -36,3 +36,4 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 android/
+package-lock.json

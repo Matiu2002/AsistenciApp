@@ -1,11 +1,11 @@
 # Asistencia App
 
-Aplicación móvil para tomar asistencia con calendario y dos modos de asistencia: día completo y medio día. Incluye cálculo de pago considerando el impuesto de boletas de honorarios en Chile.
+Aplicación móvil para tomar asistencia con calendario y dos modos de asistencia: día completo y medio día. Incluye cálculo de pago considerando el impuesto de boletas de honorarios en Chile y la funcionalidad para enviar un resumen mensual de asistencia por correo electrónico.
 
 ## Estructura principal
 
 - `src/components/`: Componentes reutilizables (Calendario, Selector de Asistencia, Calculadora de Pago, Botón personalizado)
-- `src/screens/`: Pantallas principales (Inicio, Asistencia, Cálculo de Pago)
+- `src/screens/`: Pantallas principales (Inicio, Asistencia, Cálculo de Pago, Enviar Resumen)
 - `src/utils/`: Funciones utilitarias para lógica de asistencia y cálculo de pago
 - `src/types/`: Tipos TypeScript para la app
 - `src/navigation/`: Navegación entre pantallas

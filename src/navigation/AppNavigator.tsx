@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import HomeScreen from '../screens/HomeScreen';
 import AttendanceScreen from '../screens/AttendanceScreen';
 import PaymentScreen from '../screens/PaymentScreen';
+import EmailScreen from '../screens/EmailScreen';
 import { ThemeContext } from '../context/ThemeContext';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -23,9 +24,10 @@ const AppNavigator = () => {
               : 'home-outline';
           } else if (route.name === 'Attendance') {
             iconName = focused ? 'calendar' : 'calendar-outline';
-          }
-          else if (route.name === 'Payment') {
+          } else if (route.name === 'Payment') {
             iconName = focused ? 'cash' : 'cash-outline';
+          } else if (route.name === 'Email') {
+            iconName = focused ? 'mail' : 'mail-outline';
           }
     
           // You can return any component that you like here!
@@ -35,6 +37,7 @@ const AppNavigator = () => {
         <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Inicio' }} />
         <Stack.Screen name="Attendance" component={AttendanceScreen} options={{ title: 'Asistencia' }} />
         <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Cálculo de Pago' }} />
+        <Stack.Screen name="Email" component={EmailScreen} options={{ title: 'Enviar Resumen' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
