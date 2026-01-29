@@ -9,7 +9,7 @@ const HomeScreen = () => {
     <View style={[styles.container, theme === 'dark' && styles.darkContainer]}>
       <Text style={[styles.title, theme === 'dark' && styles.darkText]}>Bienvenido a la app de Asistencia y Pagos</Text>
       <Text style={[styles.info, theme === 'dark' && styles.darkText]}>
-        • Valor del impuesto (boleta de honorarios): 14,5%
+        • Valor del impuesto (boleta de honorarios): 15,25%
       </Text>
       <Text style={[styles.info, theme === 'dark' && styles.darkText]}>
         • Esta app te permite registrar tu asistencia diaria, calcular tu pago mensual y ver el monto bruto sin impuestos para ingresar en la boleta de honorarios.

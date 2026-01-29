@@ -6,6 +6,6 @@
  * @returns Monto bruto
  */
 export function calcularPagoLiquido(liquido: number): number {
-  const impuesto = 0.145;
+  const impuesto = 0.1525;
   return Math.round(liquido * 100 / ((1 - impuesto) * 100));
 } 
