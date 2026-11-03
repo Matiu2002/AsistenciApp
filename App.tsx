@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { AttendanceProvider } from './src/context/AttendanceContext';
 import { ThemeProvider, ThemeContext } from './src/context/ThemeContext';
+import { RetencionProvider } from './src/context/RetencionContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,9 +11,11 @@ function MainApp() {
   return (
     <>
       <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme === 'dark' ? '#222' : '#fff'} />
-      <AttendanceProvider>
-        <AppNavigator />
-      </AttendanceProvider>
+      <RetencionProvider>
+        <AttendanceProvider>
+          <AppNavigator />
+        </AttendanceProvider>
+      </RetencionProvider>
     </>
   );
 }
