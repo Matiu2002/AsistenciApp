@@ -5,12 +5,14 @@ import { getDefaultMonth } from '../utils/attendanceUtils';
 import { calcularPagoLiquido } from '../utils/paymentUtils';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeContext } from '../context/ThemeContext';
+import { RetencionContext } from '../context/RetencionContext';
 
 const DAILY_PAYMENT_KEY = 'dailyPayment';
 
 const PaymentCalculator = () => {
   const { markedDates } = useContext(AttendanceContext);
   const { theme } = useContext(ThemeContext);
+  const { retencion } = useContext(RetencionContext);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [dailyPayment, setDailyPayment] = useState('');
   const [totalPayment, setTotalPayment] = useState(0);
@@ -113,7 +115,7 @@ const PaymentCalculator = () => {
       </View>
       <View style={[styles.totalContainer, theme === 'dark' && styles.darkTotalContainer]}>
         <Text style={[styles.totalLabel, theme === 'dark' && styles.darkText]}>Monto bruto (boleta de honorarios):</Text>
-        <Text style={[styles.totalAmount, theme === 'dark' && styles.darkText]}>${calcularPagoLiquido(totalPayment).toLocaleString('es-CL')}</Text>
+        <Text style={[styles.totalAmount, theme === 'dark' && styles.darkText]}>${calcularPagoLiquido(totalPayment, retencion).toLocaleString('es-CL')}</Text>
       </View>
     </View>
   );

@@ -13,6 +13,7 @@
       "backgroundColor": "#ffffff"
     },
     "plugins": [
+      "@react-native-firebase/app",
       [
         "expo-splash-screen",
         {
@@ -40,7 +41,8 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.mati2002.asistenciaapp"
+      "package": "com.mati2002.asistenciaapp",
+      "googleServicesFile": "./google-services.json"
     },
     "extra": {
       "eas": {

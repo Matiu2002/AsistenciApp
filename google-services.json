@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "132071700620",
+    "project_id": "asistenciapp-da867",
+    "storage_bucket": "asistenciapp-da867.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:132071700620:android:e214e5c3e5da80152ea3a9",
+        "android_client_info": {
+          "package_name": "com.mati2002.asistenciaapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBiNIxvY5LJRsgkKMAScixLYW17SRyEfQE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
