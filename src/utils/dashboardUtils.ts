@@ -35,16 +35,17 @@ export function contarDias(markedDates: MarkedDatesType, prefijo: string): DiasC
   return { completos, medios };
 }
 
-/** Ingreso de cada mes (índice 0 = enero) de un año. Bruto usa la retención de ese año. */
+/** Ingreso de cada mes (índice 0 = enero) de un año, con la tarifa vigente en ese mes. Bruto usa la retención de ese año. */
 export function ingresosPorMes(
   markedDates: MarkedDatesType,
   anio: number,
-  pagoDiario: number,
+  tarifaPara: (mes: string) => number,
   tasa: number,
   tipo: 'liquido' | 'bruto',
 ): number[] {
   return MESES.map((_, i) => {
     const prefijo = `${anio}-${String(i + 1).padStart(2, '0')}`;
+    const pagoDiario = tarifaPara(prefijo);
     const { completos, medios } = contarDias(markedDates, prefijo);
     const liquido = completos * pagoDiario + (medios * pagoDiario) / 2;
     return tipo === 'liquido' ? liquido : calcularPagoLiquido(liquido, tasa);
@@ -55,3 +56,8 @@ export const formatoPesos = (n: number) => `$${Math.round(n).toLocaleString('es-
 
 export const formatoPorcentaje = (tasa: number) =>
   (tasa * 100).toFixed(2).replace(/0$/, '').replace('.', ',');
+
+/** Monto líquido realmente recibido por mes (null si no se registró). */
+export function pagosRealesPorMes(pagosReales: Record<string, number>, anio: number): (number | null)[] {
+  return MESES.map((_, i) => pagosReales[`${anio}-${String(i + 1).padStart(2, '0')}`] ?? null);
+}

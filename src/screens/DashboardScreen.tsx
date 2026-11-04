@@ -1,11 +1,10 @@
-import React, { useCallback, useContext, useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { View, Text, Button, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeContext } from '../context/ThemeContext';
 import { RetencionContext } from '../context/RetencionContext';
 import { AttendanceContext } from '../context/AttendanceContext';
-import LineChart from '../components/LineChart';
+import { TarifaContext } from '../context/TarifaContext';
+import LineChart, { LineSeries } from '../components/LineChart';
 import PieChart from '../components/PieChart';
 import {
   MESES,
@@ -14,11 +13,10 @@ import {
   formatoPesos,
   formatoPorcentaje,
   ingresosPorMes,
+  pagosRealesPorMes,
 } from '../utils/dashboardUtils';
 
-const DAILY_PAYMENT_KEY = 'dailyPayment';
-
-type Tipo = 'liquido' | 'bruto';
+type Tipo = 'liquido' | 'bruto' | 'real';
 
 const Chip = ({ label, active, onPress, dark }: { label: string; active: boolean; onPress: () => void; dark: boolean }) => (
   <TouchableOpacity
@@ -33,28 +31,28 @@ const DashboardScreen = () => {
   const { theme, toggleTheme } = useContext(ThemeContext);
   const { retencion, tasaPara } = useContext(RetencionContext);
   const { markedDates } = useContext(AttendanceContext);
+  const { tarifas, tarifaPara, pagosReales } = useContext(TarifaContext);
   const dark = theme === 'dark';
 
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState<number | null>(hoy.getMonth()); // null = año completo
   const [tipo, setTipo] = useState<Tipo>('bruto');
-  const [pagoDiario, setPagoDiario] = useState(0);
-
-  // El pago diario se edita en la pestaña de pagos; se relee al volver al dashboard.
-  useFocusEffect(
-    useCallback(() => {
-      AsyncStorage.getItem(DAILY_PAYMENT_KEY).then(v => setPagoDiario(parseFloat(v ?? '') || 0));
-    }, []),
-  );
 
   const anios = useMemo(() => aniosDisponibles(markedDates), [markedDates]);
   const tasaAnio = tasaPara(anio);
-  const ingresos = useMemo(
-    () => ingresosPorMes(markedDates, anio, pagoDiario, tasaAnio, tipo),
-    [markedDates, anio, pagoDiario, tasaAnio, tipo],
-  );
-  const totalAnio = ingresos.reduce((s, v) => s + v, 0);
+  const series = useMemo<LineSeries[]>(() => {
+    const calc = (t: 'liquido' | 'bruto') => ingresosPorMes(markedDates, anio, tarifaPara, tasaAnio, t);
+    if (tipo === 'real') {
+      return [
+        { label: 'Líquido calculado', color: '#2e7d32', data: calc('liquido') },
+        { label: 'Real recibido', color: '#fb8c00', data: pagosRealesPorMes(pagosReales, anio) },
+      ];
+    }
+    return [{ label: tipo === 'bruto' ? 'Bruto (boleta)' : 'Líquido', color: '#2e7d32', data: calc(tipo) }];
+  }, [markedDates, anio, tarifaPara, tasaAnio, tipo, pagosReales]);
+  const totalAnio = (series[0].data as number[]).reduce((s, v) => s + v, 0);
+  const totalReal = series[1]?.data.reduce<number>((s, v) => s + (v ?? 0), 0);
 
   const prefijo = mes === null ? `${anio}` : `${anio}-${String(mes + 1).padStart(2, '0')}`;
   const dias = useMemo(() => contarDias(markedDates, prefijo), [markedDates, prefijo]);
@@ -89,14 +87,18 @@ const DashboardScreen = () => {
         <View style={styles.chipRow}>
           <Chip label="Bruto (boleta)" active={tipo === 'bruto'} onPress={() => setTipo('bruto')} dark={dark} />
           <Chip label="Líquido" active={tipo === 'liquido'} onPress={() => setTipo('liquido')} dark={dark} />
+          <Chip label="Líquido vs real" active={tipo === 'real'} onPress={() => setTipo('real')} dark={dark} />
         </View>
-        {pagoDiario === 0 && (
+        {tarifas.length === 0 && (
           <Text style={[styles.sub, dark && styles.subDark]}>
             Ingresa el pago del día en la pestaña de pagos para ver los montos.
           </Text>
         )}
-        <LineChart data={ingresos} dark={dark} />
+        <LineChart series={series} dark={dark} />
         <Text style={[styles.total, dark && styles.textDark]}>Total {anio}: {formatoPesos(totalAnio)}</Text>
+        {totalReal !== undefined && (
+          <Text style={[styles.total, styles.totalReal]}>Real recibido {anio}: {formatoPesos(totalReal)}</Text>
+        )}
       </View>
 
       <View style={card}>
@@ -141,6 +143,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: 13, color: '#666', marginBottom: 8 },
   subDark: { color: '#bbb' },
   total: { fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginTop: 8, color: '#2e7d32' },
+  totalReal: { color: '#fb8c00', marginTop: 2 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 },
   chip: {
     paddingHorizontal: 14,

@@ -1,42 +1,59 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TextInput, Button, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Button, ScrollView, StyleSheet } from 'react-native';
 import { AttendanceContext } from '../context/AttendanceContext';
 import { getDefaultMonth } from '../utils/attendanceUtils';
 import { calcularPagoLiquido } from '../utils/paymentUtils';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeContext } from '../context/ThemeContext';
 import { RetencionContext } from '../context/RetencionContext';
-
-const DAILY_PAYMENT_KEY = 'dailyPayment';
+import { TarifaContext } from '../context/TarifaContext';
+import { MESES, formatoPesos } from '../utils/dashboardUtils';
+import { sinTarifa, tarifaParaMes } from '../services/tarifaService';
 
 const PaymentCalculator = () => {
   const { markedDates } = useContext(AttendanceContext);
   const { theme } = useContext(ThemeContext);
-  const { retencion } = useContext(RetencionContext);
+  const { tasaPara } = useContext(RetencionContext);
+  const { tarifas, tarifaPara, definirTarifa, pagosReales, definirPagoReal } = useContext(TarifaContext);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [dailyPayment, setDailyPayment] = useState('');
+  const [pagoReal, setPagoReal] = useState('');
   const [totalPayment, setTotalPayment] = useState(0);
 
   useEffect(() => {
     setSelectedMonth(getDefaultMonth());
-    // Cargar el pago del día guardado
-    const loadDailyPayment = async () => {
-      const value = await AsyncStorage.getItem(DAILY_PAYMENT_KEY);
-      if (value) setDailyPayment(value);
-    };
-    loadDailyPayment();
   }, []);
 
-  // Guardar el pago del día cada vez que cambie
+  // La tarifa vigente y el pago real dependen del mes que se está viendo.
+  const tarifaMes = selectedMonth ? tarifaPara(selectedMonth) : 0;
   useEffect(() => {
-    if (dailyPayment !== '') {
-      AsyncStorage.setItem(DAILY_PAYMENT_KEY, dailyPayment);
+    setDailyPayment(tarifaMes ? String(tarifaMes) : '');
+  }, [tarifaMes, selectedMonth]);
+  useEffect(() => {
+    const real = pagosReales[selectedMonth];
+    setPagoReal(real !== undefined ? String(real) : '');
+  }, [pagosReales, selectedMonth]);
+
+  const guardarTarifa = () => {
+    const v = parseFloat(dailyPayment);
+    if (v > 0) {
+      definirTarifa(selectedMonth, v);
+    } else {
+      // Campo vacío: se quita la tarifa que partía este mes y rige la anterior.
+      definirTarifa(selectedMonth, 0);
+      const heredada = tarifaParaMes(sinTarifa(tarifas, selectedMonth), selectedMonth);
+      setDailyPayment(heredada ? String(heredada) : '');
     }
-  }, [dailyPayment]);
+  };
+  const guardarPagoReal = () => {
+    const v = parseFloat(pagoReal);
+    definirPagoReal(selectedMonth, isNaN(v) ? null : v);
+  };
+
+  const tasaMes = tasaPara(parseInt(selectedMonth.slice(0, 4), 10) || new Date().getFullYear());
 
   const calculatePayment = () => {
-    if (!dailyPayment || !selectedMonth) return;
-    const dailyValue = parseFloat(dailyPayment);
+    if (!selectedMonth) return;
+    const dailyValue = tarifaMes;
     let fullDays = 0;
     let halfDays = 0;
     for (const date in markedDates) {
@@ -67,7 +84,7 @@ const PaymentCalculator = () => {
 
   useEffect(() => {
     calculatePayment();
-  }, [selectedMonth, dailyPayment, markedDates]);
+  }, [selectedMonth, tarifaMes, markedDates]);
 
   const formatMonth = (monthString: string) => {
     const [year, month] = monthString.split('-');
@@ -79,7 +96,7 @@ const PaymentCalculator = () => {
   };
 
   return (
-    <View style={[styles.container, theme === 'dark' && styles.darkContainer]}>
+    <ScrollView style={[styles.container, theme === 'dark' && styles.darkContainer]}>
       <Text style={[styles.title, theme === 'dark' && styles.darkText]}>Cálculo de pago</Text>
       <View style={styles.monthSelector}>
         <Button title="<" onPress={() => changeMonth('prev')} />
@@ -87,11 +104,14 @@ const PaymentCalculator = () => {
         <Button title=">" onPress={() => changeMonth('next')} />
       </View>
       <View style={styles.inputContainer}>
-        <Text style={[styles.label, theme === 'dark' && styles.darkText]}>Pago del día:</Text>
+        <Text style={[styles.label, theme === 'dark' && styles.darkText]}>
+          Pago del día (rige desde {selectedMonth ? formatMonth(selectedMonth) : ''}):
+        </Text>
         <TextInput
           style={[styles.input, theme === 'dark' && styles.darkInput]}
           value={dailyPayment}
           onChangeText={setDailyPayment}
+          onEndEditing={guardarTarifa}
           placeholder="Ingresa el valor del día"
           keyboardType="numeric"
           placeholderTextColor={theme === 'dark' ? '#aaa' : '#888'}
@@ -115,9 +135,39 @@ const PaymentCalculator = () => {
       </View>
       <View style={[styles.totalContainer, theme === 'dark' && styles.darkTotalContainer]}>
         <Text style={[styles.totalLabel, theme === 'dark' && styles.darkText]}>Monto bruto (boleta de honorarios):</Text>
-        <Text style={[styles.totalAmount, theme === 'dark' && styles.darkText]}>${calcularPagoLiquido(totalPayment, retencion).toLocaleString('es-CL')}</Text>
+        <Text style={[styles.totalAmount, theme === 'dark' && styles.darkText]}>${calcularPagoLiquido(totalPayment, tasaMes).toLocaleString('es-CL')}</Text>
       </View>
-    </View>
+      <View style={styles.inputContainer}>
+        <Text style={[styles.label, theme === 'dark' && styles.darkText]}>Pago real recibido (líquido) en este mes:</Text>
+        <TextInput
+          style={[styles.input, theme === 'dark' && styles.darkInput]}
+          value={pagoReal}
+          onChangeText={setPagoReal}
+          onEndEditing={guardarPagoReal}
+          placeholder="Opcional"
+          keyboardType="numeric"
+          placeholderTextColor={theme === 'dark' ? '#aaa' : '#888'}
+        />
+        {pagoReal !== '' && !isNaN(parseFloat(pagoReal)) && (
+          <Text style={[styles.label, theme === 'dark' && styles.darkText]}>
+            Diferencia con lo calculado: {formatoPesos(parseFloat(pagoReal) - totalPayment)}
+          </Text>
+        )}
+      </View>
+      {tarifas.length > 0 && (
+        <View style={[styles.summary, theme === 'dark' && styles.darkSummary]}>
+          <Text style={[styles.summaryText, theme === 'dark' && styles.darkText]}>Historial de tarifas diarias:</Text>
+          {[...tarifas].reverse().map(t => {
+            const [y, m] = t.desde.split('-');
+            return (
+              <Text key={t.desde} style={[styles.summaryText, theme === 'dark' && styles.darkText]}>
+                • Desde {MESES[parseInt(m, 10) - 1]} {y}: {formatoPesos(t.monto)}
+              </Text>
+            );
+          })}
+        </View>
+      )}
+    </ScrollView>
   );
 };
 
