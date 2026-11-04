@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useEffect, useMemo, useState } from 'react';
 import {
   RETENCION_FALLBACK,
   TablaRetencion,
@@ -6,8 +6,16 @@ import {
   tasaParaAnio,
 } from '../services/retencionService';
 
-export const RetencionContext = createContext<{ retencion: number }>({
+interface RetencionContextType {
+  /** Tasa del año en curso. */
+  retencion: number;
+  /** Tasa para un año cualquiera, según la tabla de Firebase. */
+  tasaPara: (anio: number) => number;
+}
+
+export const RetencionContext = createContext<RetencionContextType>({
   retencion: tasaParaAnio(RETENCION_FALLBACK),
+  tasaPara: anio => tasaParaAnio(RETENCION_FALLBACK, anio),
 });
 
 export const RetencionProvider = ({ children }: { children: React.ReactNode }) => {
@@ -17,9 +25,13 @@ export const RetencionProvider = ({ children }: { children: React.ReactNode }) =
     obtenerTablaRetencion().then(setTabla);
   }, []);
 
-  return (
-    <RetencionContext.Provider value={{ retencion: tasaParaAnio(tabla) }}>
-      {children}
-    </RetencionContext.Provider>
+  const value = useMemo(
+    () => ({
+      retencion: tasaParaAnio(tabla),
+      tasaPara: (anio: number) => tasaParaAnio(tabla, anio),
+    }),
+    [tabla],
   );
+
+  return <RetencionContext.Provider value={value}>{children}</RetencionContext.Provider>;
 };

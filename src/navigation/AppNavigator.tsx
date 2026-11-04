@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import HomeScreen from '../screens/HomeScreen';
+import DashboardScreen from '../screens/DashboardScreen';
 import AttendanceScreen from '../screens/AttendanceScreen';
 import PaymentScreen from '../screens/PaymentScreen';
 import EmailScreen from '../screens/EmailScreen';
@@ -19,9 +19,7 @@ const AppNavigator = () => {
           let iconName;
     
           if (route.name === 'Home') {
-            iconName = focused
-              ? 'home'
-              : 'home-outline';
+            iconName = focused ? 'stats-chart' : 'stats-chart-outline';
           } else if (route.name === 'Attendance') {
             iconName = focused ? 'calendar' : 'calendar-outline';
           } else if (route.name === 'Payment') {
@@ -34,7 +32,7 @@ const AppNavigator = () => {
           return <Ionicons name={iconName} size={size} color={color} />;
         }
       })}>
-        <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Inicio' }} />
+        <Stack.Screen name="Home" component={DashboardScreen} options={{ title: 'Dashboard' }} />
         <Stack.Screen name="Attendance" component={AttendanceScreen} options={{ title: 'Asistencia' }} />
         <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Cálculo de Pago' }} />
         <Stack.Screen name="Email" component={EmailScreen} options={{ title: 'Enviar Resumen' }} />
