@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TARIFAS_KEY = 'tarifas_v1';
-const PAGOS_REALES_KEY = 'pagosReales_v1';
 const LEGACY_DAILY_KEY = 'dailyPayment';
 const ATTENDANCE_KEY = 'markedDates';
 
@@ -10,9 +9,6 @@ export interface Tarifa {
   desde: string;
   monto: number;
 }
-
-/** Monto realmente recibido (líquido) por mes: { 'YYYY-MM': monto }. */
-export type PagosReales = Record<string, number>;
 
 export const mesActual = () => {
   const d = new Date();
@@ -44,9 +40,6 @@ const esTarifas = (t: any): t is Tarifa[] =>
   Array.isArray(t) &&
   t.every(x => x && /^\d{4}-\d{2}$/.test(x.desde) && typeof x.monto === 'number' && x.monto >= 0);
 
-const esPagos = (p: any): p is PagosReales =>
-  p && typeof p === 'object' && Object.entries(p).every(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === 'number');
-
 /**
  * Carga las tarifas. Si aún no existen, migra el antiguo "pago del día" único:
  * rige desde el primer mes con asistencia (o el mes actual si no hay).
@@ -75,16 +68,3 @@ export async function cargarTarifas(): Promise<Tarifa[]> {
 }
 
 export const guardarTarifas = (t: Tarifa[]) => AsyncStorage.setItem(TARIFAS_KEY, JSON.stringify(t));
-
-export async function cargarPagosReales(): Promise<PagosReales> {
-  try {
-    const raw = await AsyncStorage.getItem(PAGOS_REALES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (esPagos(parsed)) return parsed;
-    }
-  } catch {}
-  return {};
-}
-
-export const guardarPagosReales = (p: PagosReales) => AsyncStorage.setItem(PAGOS_REALES_KEY, JSON.stringify(p));

@@ -13,10 +13,9 @@ const PaymentCalculator = () => {
   const { markedDates } = useContext(AttendanceContext);
   const { theme } = useContext(ThemeContext);
   const { tasaPara } = useContext(RetencionContext);
-  const { tarifas, tarifaPara, definirTarifa, pagosReales, definirPagoReal } = useContext(TarifaContext);
+  const { tarifas, tarifaPara, definirTarifa } = useContext(TarifaContext);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [dailyPayment, setDailyPayment] = useState('');
-  const [pagoReal, setPagoReal] = useState('');
   const [totalPayment, setTotalPayment] = useState(0);
 
   useEffect(() => {
@@ -28,10 +27,8 @@ const PaymentCalculator = () => {
   useEffect(() => {
     setDailyPayment(tarifaMes ? String(tarifaMes) : '');
   }, [tarifaMes, selectedMonth]);
-  useEffect(() => {
-    const real = pagosReales[selectedMonth];
-    setPagoReal(real !== undefined ? String(real) : '');
-  }, [pagosReales, selectedMonth]);
+
+  const cambioEsteMes = tarifas.some(t => t.desde === selectedMonth);
 
   const guardarTarifa = () => {
     const v = parseFloat(dailyPayment);
@@ -44,11 +41,6 @@ const PaymentCalculator = () => {
       setDailyPayment(heredada ? String(heredada) : '');
     }
   };
-  const guardarPagoReal = () => {
-    const v = parseFloat(pagoReal);
-    definirPagoReal(selectedMonth, isNaN(v) ? null : v);
-  };
-
   const tasaMes = tasaPara(parseInt(selectedMonth.slice(0, 4), 10) || new Date().getFullYear());
 
   const calculatePayment = () => {
@@ -105,7 +97,7 @@ const PaymentCalculator = () => {
       </View>
       <View style={styles.inputContainer}>
         <Text style={[styles.label, theme === 'dark' && styles.darkText]}>
-          Pago del día (rige desde {selectedMonth ? formatMonth(selectedMonth) : ''}):
+          Pago del día{cambioEsteMes ? ` (nuevo valor desde ${formatMonth(selectedMonth)})` : ''}:
         </Text>
         <TextInput
           style={[styles.input, theme === 'dark' && styles.darkInput]}
@@ -136,23 +128,6 @@ const PaymentCalculator = () => {
       <View style={[styles.totalContainer, theme === 'dark' && styles.darkTotalContainer]}>
         <Text style={[styles.totalLabel, theme === 'dark' && styles.darkText]}>Monto bruto (boleta de honorarios):</Text>
         <Text style={[styles.totalAmount, theme === 'dark' && styles.darkText]}>${calcularPagoLiquido(totalPayment, tasaMes).toLocaleString('es-CL')}</Text>
-      </View>
-      <View style={styles.inputContainer}>
-        <Text style={[styles.label, theme === 'dark' && styles.darkText]}>Pago real recibido (líquido) en este mes:</Text>
-        <TextInput
-          style={[styles.input, theme === 'dark' && styles.darkInput]}
-          value={pagoReal}
-          onChangeText={setPagoReal}
-          onEndEditing={guardarPagoReal}
-          placeholder="Opcional"
-          keyboardType="numeric"
-          placeholderTextColor={theme === 'dark' ? '#aaa' : '#888'}
-        />
-        {pagoReal !== '' && !isNaN(parseFloat(pagoReal)) && (
-          <Text style={[styles.label, theme === 'dark' && styles.darkText]}>
-            Diferencia con lo calculado: {formatoPesos(parseFloat(pagoReal) - totalPayment)}
-          </Text>
-        )}
       </View>
       {tarifas.length > 0 && (
         <View style={[styles.summary, theme === 'dark' && styles.darkSummary]}>

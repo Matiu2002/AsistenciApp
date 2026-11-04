@@ -13,10 +13,7 @@ import {
   formatoPesos,
   formatoPorcentaje,
   ingresosPorMes,
-  pagosRealesPorMes,
 } from '../utils/dashboardUtils';
-
-type Tipo = 'liquido' | 'bruto' | 'real';
 
 const Chip = ({ label, active, onPress, dark }: { label: string; active: boolean; onPress: () => void; dark: boolean }) => (
   <TouchableOpacity
@@ -31,28 +28,25 @@ const DashboardScreen = () => {
   const { theme, toggleTheme } = useContext(ThemeContext);
   const { retencion, tasaPara } = useContext(RetencionContext);
   const { markedDates } = useContext(AttendanceContext);
-  const { tarifas, tarifaPara, pagosReales } = useContext(TarifaContext);
+  const { tarifas, tarifaPara } = useContext(TarifaContext);
   const dark = theme === 'dark';
 
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState<number | null>(hoy.getMonth()); // null = año completo
-  const [tipo, setTipo] = useState<Tipo>('bruto');
 
   const anios = useMemo(() => aniosDisponibles(markedDates), [markedDates]);
   const tasaAnio = tasaPara(anio);
-  const series = useMemo<LineSeries[]>(() => {
-    const calc = (t: 'liquido' | 'bruto') => ingresosPorMes(markedDates, anio, tarifaPara, tasaAnio, t);
-    if (tipo === 'real') {
-      return [
-        { label: 'Líquido calculado', color: '#2e7d32', data: calc('liquido') },
-        { label: 'Real recibido', color: '#fb8c00', data: pagosRealesPorMes(pagosReales, anio) },
-      ];
-    }
-    return [{ label: tipo === 'bruto' ? 'Bruto (boleta)' : 'Líquido', color: '#2e7d32', data: calc(tipo) }];
-  }, [markedDates, anio, tarifaPara, tasaAnio, tipo, pagosReales]);
-  const totalAnio = (series[0].data as number[]).reduce((s, v) => s + v, 0);
-  const totalReal = series[1]?.data.reduce<number>((s, v) => s + (v ?? 0), 0);
+  const series = useMemo<LineSeries[]>(
+    () => [
+      { label: 'Bruto (boleta)', color: '#1e88e5', data: ingresosPorMes(markedDates, anio, tarifaPara, tasaAnio, 'bruto') },
+      { label: 'Líquido', color: '#2e7d32', data: ingresosPorMes(markedDates, anio, tarifaPara, tasaAnio, 'liquido') },
+    ],
+    [markedDates, anio, tarifaPara, tasaAnio],
+  );
+  const suma = (d: (number | null)[]) => d.reduce<number>((t, v) => t + (v ?? 0), 0);
+  const totalBruto = suma(series[0].data);
+  const totalLiquido = suma(series[1].data);
 
   const prefijo = mes === null ? `${anio}` : `${anio}-${String(mes + 1).padStart(2, '0')}`;
   const dias = useMemo(() => contarDias(markedDates, prefijo), [markedDates, prefijo]);
@@ -80,25 +74,18 @@ const DashboardScreen = () => {
       </View>
 
       <View style={card}>
-        <Text style={[styles.sectionTitle, dark && styles.textDark]}>Ingreso por mes — {anio}</Text>
+        <Text style={[styles.sectionTitle, dark && styles.textDark]}>Ingreso por mes: bruto vs líquido — {anio}</Text>
         <Text style={[styles.sub, dark && styles.subDark]}>
           Retención {anio}: {formatoPorcentaje(tasaAnio)}%
         </Text>
-        <View style={styles.chipRow}>
-          <Chip label="Bruto (boleta)" active={tipo === 'bruto'} onPress={() => setTipo('bruto')} dark={dark} />
-          <Chip label="Líquido" active={tipo === 'liquido'} onPress={() => setTipo('liquido')} dark={dark} />
-          <Chip label="Líquido vs real" active={tipo === 'real'} onPress={() => setTipo('real')} dark={dark} />
-        </View>
         {tarifas.length === 0 && (
           <Text style={[styles.sub, dark && styles.subDark]}>
             Ingresa el pago del día en la pestaña de pagos para ver los montos.
           </Text>
         )}
         <LineChart series={series} dark={dark} />
-        <Text style={[styles.total, dark && styles.textDark]}>Total {anio}: {formatoPesos(totalAnio)}</Text>
-        {totalReal !== undefined && (
-          <Text style={[styles.total, styles.totalReal]}>Real recibido {anio}: {formatoPesos(totalReal)}</Text>
-        )}
+        <Text style={[styles.total, styles.totalBruto]}>Bruto {anio}: {formatoPesos(totalBruto)}</Text>
+        <Text style={[styles.total, dark && styles.textDark]}>Líquido {anio}: {formatoPesos(totalLiquido)}</Text>
       </View>
 
       <View style={card}>
@@ -143,7 +130,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: 13, color: '#666', marginBottom: 8 },
   subDark: { color: '#bbb' },
   total: { fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginTop: 8, color: '#2e7d32' },
-  totalReal: { color: '#fb8c00', marginTop: 2 },
+  totalBruto: { color: '#1e88e5' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 },
   chip: {
     paddingHorizontal: 14,

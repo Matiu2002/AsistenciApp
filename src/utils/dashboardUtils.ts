@@ -56,8 +56,3 @@ export const formatoPesos = (n: number) => `$${Math.round(n).toLocaleString('es-
 
 export const formatoPorcentaje = (tasa: number) =>
   (tasa * 100).toFixed(2).replace(/0$/, '').replace('.', ',');
-
-/** Monto líquido realmente recibido por mes (null si no se registró). */
-export function pagosRealesPorMes(pagosReales: Record<string, number>, anio: number): (number | null)[] {
-  return MESES.map((_, i) => pagosReales[`${anio}-${String(i + 1).padStart(2, '0')}`] ?? null);
-}
